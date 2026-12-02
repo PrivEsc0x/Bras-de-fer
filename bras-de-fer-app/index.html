@@ -120,6 +120,10 @@ nav button.on{color:var(--ink);background:var(--s1);box-shadow:inset 0 2px 0 var
 .wt{fill:#2f2f35;stroke:#58585f;stroke-width:2}.ar{stroke:#ff5a4d;stroke-width:2.5;fill:none}.arh,.th{fill:#ff5a4d}
 .tx{fill:#a3a3a9;font:13px Barlow,sans-serif}.fl{stroke:#2e2e33;stroke-width:2}
 .rgb{fill:none;stroke:#2a2a2f;stroke-width:6}.rg{fill:none;stroke:#e1251b;stroke-width:6;stroke-linecap:round}
+.sug{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:#1c0d0b;border:1px solid #4a1813}
+.sug>div{flex:1}.sug b{display:block;font-size:15px;font-weight:600}.sug span{display:block;font-size:13px;color:var(--mute)}
+.sug button{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--s2);font-weight:600;font-size:14px}
+.sug.warn{border-color:#6b4a12;background:#1d160b}
 @media(prefers-reduced-motion:reduce){#toast,#tbar{transition:none}}
 @media(max-width:380px){.top h1{font-size:34px}.sets .pv{width:58px;font-size:13px}.demo{padding:0 10px}}
 </style></head><body>
@@ -168,6 +172,19 @@ function getSets(id,arm){
  if(!e[arm])e[arm]=[];
  if(!e[arm].length){const p=prevSets(id,arm),n=Math.max(p?p.length:0,info(id).sets);for(let i=0;i<n;i++)e[arm].push({kg:'',r:'',done:false})}
  return e[arm];
+}
+const INC={rising:[2.5],pronation:[2.5],supination:[2.3,1],cupping:[2.5,1],flat:[2],pupitre:[2],back:[2.3,1],pinch:[2]};
+const rnd=v=>Math.round(v*10)/10;
+function suggest(id,arm){
+ const p=(prevSets(id,arm)||[]).filter(s=>s.kg>0||s.r>0);if(!p.length)return null;
+ const m=String(info(id).reps).match(/(\d+)\D+(\d+)/),lo=m?+m[1]:0,hi=m?+m[2]:0,[inc,cable]=INC[id]||[2.5];
+ const ws=[...new Set(p.map(s=>s.kg))].sort((a,b)=>b-a);
+ if(ws.length===1){const w=ws[0];
+  if(p.every(s=>s.r>=hi))return{kg:rnd(w+inc),up:1,cable,why:'Haut de fourchette partout à '+fmt(w)+' kg : +1 palier.'};
+  const low=p.filter(s=>s.r<lo).length;
+  return low>=2?{kg:w,warn:1,why:'Sous la fourchette sur '+low+' séries : même charge, soigne la technique.'}:{kg:w,why:'Dans la fourchette : même charge.'};}
+ const ok=ws.find(w=>p.filter(s=>s.kg===w).every(s=>s.r>=lo)),w=ok!=null?ok:ws[ws.length-1];
+ return{kg:w,why:'Séance en paliers : toutes les séries à '+fmt(w)+' kg.'};
 }
 const doneCount=(id,a)=>((draft.entries[id]||{})[a]||[]).filter(s=>s.done).length;
 const slotId=e=>e.variants?draft.variant:e.id;
@@ -230,6 +247,7 @@ function card(e,i){
  <a class="yt" href="${esc(vlink(id))}" target="_blank" rel="noopener">${links[id]?'Ouvrir ma vidéo':'Voir des vidéos sur YouTube'} ↗</a>
  <div class="vl"><input type="url" placeholder="Ton lien vidéo (https://…)" value="${esc(links[id]||'')}" aria-label="Lien vidéo perso"><button data-savelink="${id}">OK</button></div></details>
  <div class="seg">${['G','D'].map(a=>{const c=doneCount(id,a);return `<button data-arm="${a}" class="${a===arm?'on':''}">${a==='G'?'Gauche':'Droite'}${c?`<b>${c}</b>`:''}</button>`}).join('')}</div>
+ ${(()=>{const g=suggest(id,arm);return g?`<div class="sug${g.warn?' warn':''}"><div><b>Conseillé (${arm==='G'?'gauche':'droit'}) : ${g.up&&g.cable?'palier suivant ≈ ':''}${esc(fmt(g.kg))} kg</b><span>${esc(g.why)}</span></div><button data-fill="${g.kg}">Remplir</button></div>`:''})()}
  <table class="sets"><thead><tr><th>Série</th><th>Précédent</th><th>kg</th><th>${unit}</th><th></th></tr></thead><tbody>
  ${sets.map((s,k)=>{const p=prev[k];return `<tr class="${s.done?'done':''}"><td class="n">${k+1}</td><td class="pv">${p?esc(fmt(p.kg)+' × '+fmt(p.r)):'–'}</td>
  <td><input inputmode="decimal" data-k="${k}" data-f="kg" value="${esc(s.kg)}" placeholder="${p?esc(fmt(p.kg)):'kg'}" aria-label="Poids série ${k+1}"></td>
@@ -342,6 +360,7 @@ main.addEventListener('click',async e=>{
  if(t.dataset.demo!==undefined){const d=c.sec.querySelector('details.tech');d.open=true;d.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});return}
  if(t.dataset.arm){armSel[c.id]=t.dataset.arm;return rerender(c.i)}
  if(t.dataset.var){draft.variant=t.dataset.var;saveDraft();return rerender(c.i)}
+ if(t.dataset.fill){c.sets.forEach(s=>{if(s.kg==='')s.kg=t.dataset.fill});saveDraft();toast('Charges remplies');return rerender(c.i)}
  if(t.dataset.add!==undefined){const l=c.sets[c.sets.length-1];c.sets.push({kg:l?l.kg:'',r:'',done:false});saveDraft();return rerender(c.i)}
  if(t.dataset.del!==undefined){c.sets.pop();saveDraft();return rerender(c.i)}
  if(t.dataset.chk!==undefined){
