@@ -181,6 +181,7 @@ function suggest(id,arm){
  const ws=[...new Set(p.map(s=>s.kg))].sort((a,b)=>b-a);
  if(ws.length===1){const w=ws[0];
   if(p.every(s=>s.r>=hi))return{kg:rnd(w+inc),up:1,cable,why:'Haut de fourchette partout à '+fmt(w)+' kg : +1 palier.'};
+  if(['rising','pronation','supination','cupping'].includes(id)&&p.every(s=>s.r>=lo)&&p.reduce((a,s)=>a+s.r,0)/p.length>=Math.floor((lo+hi)/2))return{kg:rnd(w+inc),up:1,cable,why:'Toutes les séries dans la fourchette, moyenne au-dessus du milieu : +1 palier.'};
   const low=p.filter(s=>s.r<lo).length;
   return low>=2?{kg:w,warn:1,why:'Sous la fourchette sur '+low+' séries : même charge, soigne la technique.'}:{kg:w,why:'Dans la fourchette : même charge.'};}
  const ok=ws.find(w=>p.filter(s=>s.kg===w).every(s=>s.r>=lo)),w=ok!=null?ok:ws[ws.length-1];
