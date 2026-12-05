@@ -123,6 +123,10 @@ nav button.on{color:var(--ink);background:var(--s1);box-shadow:inset 0 2px 0 var
 .sug{display:flex;gap:10px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:12px;background:#1c0d0b;border:1px solid #4a1813}
 .sug>div{flex:1}.sug b{display:block;font-size:15px;font-weight:600}.sug span{display:block;font-size:13px;color:var(--mute)}
 .sug button{flex:none;min-height:40px;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:var(--s2);font-weight:600;font-size:14px}
+.sug input{margin-top:6px;max-width:140px}
+.mch{width:36px;height:44px;border-radius:10px;border:1px solid var(--line);background:none;color:#5f5f66;font-size:16px}
+tr.bad .mch{background:#6b4a12;border-color:#a8741c;color:#fff}
+tr.bad td.n,tr.bad td.pv{color:#e0a33a}
 .sug.warn{border-color:#6b4a12;background:#1d160b}
 .hsb{display:grid;gap:6px}
 .dl{display:grid;gap:4px;font-size:14px;color:var(--mute);margin:8px 4px 4px}
@@ -152,13 +156,20 @@ const EX=[
  {id:'cupping',n:'Cupping 1 bras',sub:'poulie, assis',sets:3,reps:'10–15',f:'Hook ++',q:'armwrestling cable cupping exercise',t:['Assis, coude posé sur la cuisse, avant-bras presque vertical.','Règle la poulie à hauteur de main pour que le câble soit à l\'horizontale.','Ferme le poignet vers l\'intérieur (vers toi), en contrôle.','Rouvre lentement, sans casser le poignet trop loin en arrière.']},
  {slot:'curl',sets:3,reps:'6–10',f:'Hook, pression latérale',variants:[{id:'flat',n:'Flat curl',sub:'style Kamil',q:'armwrestling flat curl dumbbell'},{id:'pupitre',n:'Curl pupitre 90°',sub:'arrêt vers 90°',q:'armwrestling preacher curl 90 degrees'}],t:['Coude posé sur un pad (table de bras de fer ou banc), ta main libre tient le bord ou une poignée.','Poignet toujours fermé vers toi, jamais cassé en arrière.','Reste autour de 90° et un peu plus ouvert : jamais bras tendu avec du lourd.','Un peu de corps sur les 2–3 dernières reps, ok. Dès la première : trop lourd.','Descente contrôlée en 2–3 s. Au moins 2 séries strictes.','Sur la vidéo du flat curl : 60 kg, niveau très avancé. À ta charge, garde le corps plus calme.']},
  {id:'back',n:'Back pressure',sub:'coude posé, poulie de face',sets:3,reps:'10–12',f:'Toproll',q:'armwrestling back pressure cable exercise',t:['Coude posé sur un pad à hauteur de ceinture (table, ou box sur un banc), serviette sous le coude.','Poulie à hauteur de main, le câble vient de face et un peu à l\'extérieur, comme la main de l\'adversaire.','Sangle sur les knuckles, enroulée des deux côtés ; poignet relevé (rising) et un peu tourné paume vers le bas.','Ramène la main vers ton épaule en tournant le buste et en tirant avec le dos : le coude reste posé, ce n\'est pas un curl.','Reviens lentement sans laisser le câble t\'ouvrir le poignet.']},
- {id:'pinch',n:'Pinch grip',sub:'disques par le rebord',sets:3,reps:'20–30 s',f:'Doigts, main',u:'s',q:'plate pinch grip hold',t:['Un disque par main, tenu par le rebord entre les doigts et le pouce.','Ramasse-le au sol dos droit, puis tiens bras tendus le long du corps.','Variante : deux disques collés, faces lisses vers l\'extérieur.','Note le poids et le temps tenu en secondes.']}
+ {slot:'pinch',key:'pvar',sets:3,reps:'30–45 s',f:'Doigts, main',u:'s',note:'Pinch : un disque de 10 kg. Wide : deux disques collés (15 kg), noté à part. Charges fixes, tu progresses au temps.',variants:[
+  {id:'pinch',n:'Pinch grip',sub:'un disque par le rebord',q:'plate pinch grip hold',t:['Un disque par main, tenu par le rebord entre les doigts et le pouce.','Ramasse-le au sol dos droit, puis tiens bras tendus le long du corps.','Charge fixe à 10 kg : tu progresses en tenant plus longtemps. Quand 45 s passent facilement, fais aussi du wide pinch.','Note le poids et le temps tenu en secondes.']},
+  {id:'wpinch',n:'Wide pinch',sub:'deux disques collés',reps:'15–30 s',q:'wide plate pinch grip hold',t:['Deux disques collés, faces lisses vers l\'extérieur, tenus par le rebord.','Ramasse-les au sol dos droit, puis tiens bras tendus le long du corps.','Note le poids total des deux disques et le temps tenu en secondes.']}]}
 ];
 const LOG=[];
 EX.forEach(e=>e.variants?e.variants.forEach(v=>LOG.push({...e,...v})):LOG.push(e));
 const info=id=>LOG.find(x=>x.id===id);
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-let sessions=LS.get('bdf_sessions',[]),links=LS.get('bdf_links',{}),draft=LS.get('bdf_draft',null);
+let sessions=LS.get('bdf_sessions',[]),links=LS.get('bdf_links',{}),draft=LS.get('bdf_draft',null),over=LS.get('bdf_over',{}),ovEdit=null;
+// Avant le 6 déc. 2026, le wide pinch (2 disques, 15 kg) était noté dans « pinch » : on le range dans « wpinch ».
+function migWide(arr){let ch=0;for(const s of arr){const p=s&&s.date<='2026-12-05'&&s.entries&&s.entries.pinch;if(!p)continue;
+ for(const a of['G','D']){const st=p[a]||[],w=st.filter(x=>num(x.kg)>=15);if(!w.length)continue;
+  const W=s.entries.wpinch||(s.entries.wpinch={});W[a]=(W[a]||[]).concat(w);const k=st.filter(x=>num(x.kg)<15);if(k.length)p[a]=k;else delete p[a];ch=1}
+ if(!p.G&&!p.D)delete s.entries.pinch}return ch}
 let col=null,setRef=null,view='seance',progId='rising',progArm='D',chartRO=null;
 const armSel={};
 const main=$('#main');
@@ -182,26 +193,45 @@ function getSets(id,arm){
  if(!e[arm].length){const p=prevSets(id,arm),n=Math.max(p?p.length:0,info(id).sets);for(let i=0;i<n;i++)e[arm].push({kg:'',r:'',done:false})}
  return e[arm];
 }
-const REST0={rising:75,pronation:90,supination:90,cupping:90,flat:120,pupitre:120,back:90,pinch:60},RESTS=[45,60,75,90,120,150,180];
+const REST0={rising:75,pronation:90,supination:90,cupping:90,flat:120,pupitre:120,back:90,pinch:60,wpinch:60},RESTS=[45,60,75,90,120,150,180];
 let rests=LS.get('bdf_rests',{}),editDraft=null;
 const restOf=id=>rests[id]||REST0[id]||90;
 const mmss=v=>Math.floor(v/60)+':'+String(v%60).padStart(2,'0');
-const INC={rising:[2.5],pronation:[2.5],supination:[2.3,1],cupping:[2.5,1],flat:[2],pupitre:[2],back:[2.3,1],pinch:[2]};
+const INC={rising:[2.5],pronation:[2.5],supination:[2.3,1],cupping:[2.5,1],flat:[2],pupitre:[2],back:[2.3,1],pinch:[2.5],wpinch:[2.5]};
 const rnd=v=>Math.round(v*10)/10;
+const FIXED={pinch:10,wpinch:15}; // pas de petits poids à accrocher : on progresse au temps
+// Plus lourde série déjà ratée (sous la fourchette ou moche) entre w (exclu) et le palier suivant.
+function failedAbove(id,arm,w,nxt,lo,inc){let f=null;for(const s of sorted()){const a=s.entries&&s.entries[id]&&s.entries[id][arm];if(!a)continue;
+ for(const x of a)if(x.kg>w&&x.kg<=nxt+inc/2&&(x.bad||x.r<lo))f={kg:x.kg,r:x.r,bad:x.bad,date:s.date}}return f}
 function suggest(id,arm){
- const p=(prevSets(id,arm)||[]).filter(s=>s.kg>0||s.r>0);if(!p.length)return null;
- const m=String(info(id).reps).match(/(\d+)\D+(\d+)/),lo=m?+m[1]:0,hi=m?+m[2]:0,[inc,cable]=INC[id]||[2.5];
- const ws=[...new Set(p.map(s=>s.kg))].sort((a,b)=>b-a);
- if(ws.length===1){const w=ws[0];
-  if(p.every(s=>s.r>=hi))return{kg:rnd(w+inc),up:1,cable,why:'Haut de fourchette partout à '+fmt(w)+' kg : +1 palier.'};
-  if(['rising','pronation','supination','cupping'].includes(id)&&p.every(s=>s.r>=lo)&&p.reduce((a,s)=>a+s.r,0)/p.length>=Math.floor((lo+hi)/2))return{kg:rnd(w+inc),up:1,cable,why:'Toutes les séries dans la fourchette, moyenne au-dessus du milieu : +1 palier.'};
+ const all=(prevSets(id,arm)||[]).filter(s=>s.kg>0||s.r>0);if(!all.length)return null;
+ const x=info(id),u=x.u==='s'?' s':' reps',m=String(x.reps).match(/(\d+)\D+(\d+)/),lo=m?+m[1]:0,hi=m?+m[2]:0,[inc,cable]=INC[id]||[2.5];
+ const p=all.filter(s=>!s.bad),bad=all.filter(s=>s.bad);
+ if(FIXED[id]){const w=FIXED[id],v=p.filter(s=>s.kg===w),best=v.length?Math.max(...v.map(s=>s.r)):0;
+  return{kg:w,why:'Charge fixe ('+fmt(w)+' kg) : tu progresses au temps.'+(best?' Meilleur : '+fmt(best)+' s, vise '+(best>=hi?'plus de '+fmt(best):lo+'–'+hi)+' s sur chaque série.':'')}}
+ const ws=[...new Set(all.map(s=>s.kg))].sort((a,b)=>a-b);
+ if(bad.length){const w=ws[0];return{kg:w,warn:1,why:'Série'+(bad.length>1?'s':'')+' moche'+(bad.length>1?'s':'')+' à '+[...new Set(bad.map(s=>fmt(s.kg)))].join(' / ')+' kg la dernière fois : reprends à '+fmt(w)+' kg en strict.'}}
+ if(ws.length===1){const w=ws[0],nxt=rnd(w+inc),up=why=>({kg:nxt,up:1,cable,why});
+  if(p.every(s=>s.r>=hi))return up('Haut de fourchette partout à '+fmt(w)+' kg : +1 palier.');
+  const f=failedAbove(id,arm,w,nxt,lo,inc);
+  if(f)return{kg:w,why:fmt(f.kg)+' kg a déjà coincé ('+(f.bad?'moche':fmt(f.r)+u)+' le '+fdate(f.date)+') : reste à '+fmt(w)+' kg jusqu\'à '+hi+u+' sur toutes les séries.'};
+  if(['rising','pronation','supination','cupping'].includes(id)&&p.every(s=>s.r>=lo)&&p.reduce((a,s)=>a+s.r,0)/p.length>=Math.floor((lo+hi)/2))return up('Toutes les séries dans la fourchette, moyenne au-dessus du milieu : +1 palier.');
   const low=p.filter(s=>s.r<lo).length;
   return low>=2?{kg:w,warn:1,why:'Sous la fourchette sur '+low+' séries : même charge, soigne la technique.'}:{kg:w,why:'Dans la fourchette : même charge.'};}
- const ok=ws.find(w=>p.filter(s=>s.kg===w).every(s=>s.r>=lo)),w=ok!=null?ok:ws[ws.length-1];
- return{kg:w,why:'Séance en paliers : toutes les séries à '+fmt(w)+' kg.'};
+ // Séance en paliers : une seule série en fin de pyramide ne valide pas une charge.
+ const two=ws.filter(w=>p.filter(s=>s.kg===w&&s.r>=lo).length>=2).pop();
+ if(two!=null)return{kg:two,why:'Séance en paliers : au moins 2 séries tenues à '+fmt(two)+' kg, garde-le sur toutes les séries.'};
+ const ok=p.filter(s=>s.r>=lo).sort((a,b)=>a.kg-b.kg).pop();
+ if(!ok)return{kg:ws[0],warn:1,why:'Paliers sous la fourchette : reprends au palier de départ ('+fmt(ws[0])+' kg).'};
+ if(ok.r>=hi)return{kg:ok.kg,why:'Paliers : '+fmt(ok.kg)+' × '+fmt(ok.r)+' en haut de fourchette, fais toutes les séries à '+fmt(ok.kg)+' kg.'};
+ const w=Math.max(ws[0],rnd(ok.kg-inc));
+ return{kg:w,why:'Paliers : '+fmt(ok.kg)+' kg tenu sur une seule série en fin de pyramide ('+fmt(ok.r)+u+'), fais toutes les séries à '+fmt(w)+' kg.'};
 }
+const nSess=(id,arm)=>sessions.filter(s=>s.entries&&s.entries[id]&&(s.entries[id][arm]||[]).length).length;
+function advice(id,arm){const o=over[id]&&over[id][arm];if(o&&o.n===nSess(id,arm))return{kg:o.kg,forced:1,why:'Charge fixée à la main pour la prochaine séance. « Auto » pour revenir au calcul.'};
+ return suggest(id,arm)}
 const doneCount=(id,a)=>((draft.entries[id]||{})[a]||[]).filter(s=>s.done).length;
-const slotId=e=>e.variants?draft.variant:e.id;
+const slotId=e=>e.variants?(draft[e.key||'variant']||e.variants[0].id):e.id;
 
 const R=Math.PI/180,f1=n=>n.toFixed(1);
 const pt=(c,r,a)=>[c[0]+r*Math.cos(a*R),c[1]+r*Math.sin(a*R)];
@@ -233,7 +263,7 @@ const SC={
  back:p=>{const S=[124-26*p,74],Hip=[124,172],E=[S[0]+56,S[1]+34],Hd=[E[0]+32,E[1]-44],Pu=[296,56];
   return FL+ln(Hip,[112,194],18,'fx')+ln(Hip,S,30,'fx')+head([S[0]-4,S[1]-36])+`<circle cx="${Pu[0]}" cy="${Pu[1]}" r="9" class="wt"/><line x1="${f1(Hd[0])}" y1="${f1(Hd[1])}" x2="${Pu[0]}" y2="${Pu[1]}" class="cb"/>`+ln(S,E,22,'mv')+ln(E,Hd,20,'mv')+`<circle cx="${f1(Hd[0])}" cy="${f1(Hd[1])}" r="11" class="mvf"/>`+arw([284,150],[226,150])+tx(304,176,'tire vers toi','end')+tx(304,22,'angle du bras fixe','end')},
  pinch:p=>{const l=-10*p;
-  return FL+ln([160,0],[160,76],24,'fx')+`<rect x="146" y="${f1(98+l)}" width="12" height="80" rx="4" class="wt"/><rect x="158" y="${f1(98+l)}" width="12" height="80" rx="4" class="wt"/><rect x="138" y="${f1(72+l)}" width="44" height="22" rx="9" class="mvf"/><rect x="132" y="${f1(86+l)}" width="14" height="36" rx="7" class="mvf"/><rect x="170" y="${f1(88+l)}" width="12" height="26" rx="6" class="mvf"/>`+`<circle cx="252" cy="98" r="32" class="rgb"/><circle cx="252" cy="98" r="32" class="rg" stroke-dasharray="${f1(201*p)} 210" transform="rotate(-90 252 98)"/>`+tx(252,103,'20–30 s','middle')+tx(16,184,'bout des doigts + pouce')}
+  return FL+ln([160,0],[160,76],24,'fx')+`<rect x="146" y="${f1(98+l)}" width="12" height="80" rx="4" class="wt"/><rect x="158" y="${f1(98+l)}" width="12" height="80" rx="4" class="wt"/><rect x="138" y="${f1(72+l)}" width="44" height="22" rx="9" class="mvf"/><rect x="132" y="${f1(86+l)}" width="14" height="36" rx="7" class="mvf"/><rect x="170" y="${f1(88+l)}" width="12" height="26" rx="6" class="mvf"/>`+`<circle cx="252" cy="98" r="32" class="rgb"/><circle cx="252" cy="98" r="32" class="rg" stroke-dasharray="${f1(201*p)} 210" transform="rotate(-90 252 98)"/>`+tx(252,103,'30–45 s','middle')+tx(16,184,'bout des doigts + pouce')}
 };
 const CAP={rising:'Vue de côté : l\'avant-bras reste posé, seul le poignet monte côté pouce et soulève la sangle.',
  pronation:'Vue de face (pouce en rouge) : le poing tourne paume vers le bas et enroule la sangle.',
@@ -242,7 +272,9 @@ const CAP={rising:'Vue de côté : l\'avant-bras reste posé, seul le poignet mo
  flat:'Vue de côté : tu montes jusqu\'à ~90° en accompagnant un peu avec le corps, sans redescendre bras tendu.',
  pupitre:'Vue de côté : bras posé sur le pupitre, tu montes jusqu\'à 90° environ, poignet fermé.',
  back:'Coude posé, la main est ramenée vers toi en tournant le buste, poignet verrouillé.',
- pinch:'Vue de face : tu tiens les deux disques du bout des doigts, 20 à 30 s.'};
+ pinch:'Vue de face : tu tiens le disque du bout des doigts, 30 à 45 s.',
+ wpinch:'Vue de face : tu tiens les deux disques collés du bout des doigts.'};
+SC.wpinch=p=>SC.pinch(p).replace('30–45 s','15–30 s');
 const VID={rising:1,pronation:1,supination:1,cupping:1,flat:1,pupitre:1,back:1,pinch:1};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sm=x=>x*x*(3-2*x);
@@ -256,17 +288,18 @@ function card(e,i){
  return `<section class="ex" data-slot="${i}">
  <div class="exh"><span class="num">${i+1}</span><div class="ttl"><h3>${esc(x.n)}</h3><p>${esc(x.sub)} · ${x.sets} × ${esc(x.reps)} · ${esc(x.f)}</p></div>
  <button class="demo" data-demo><i></i>Démo</button></div>
- ${e.variants?`<div class="seg">${e.variants.map(v=>`<button data-var="${v.id}" class="${v.id===id?'on':''}">${esc(v.n)}</button>`).join('')}</div><p class="note">Un des deux par séance, alterne chaque semaine.</p>`:''}
+ ${e.variants?`<div class="seg">${e.variants.map(v=>`<button data-var="${v.id}" class="${v.id===id?'on':''}">${esc(v.n)}</button>`).join('')}</div><p class="note">${esc(e.note||'Un des deux par séance, alterne chaque semaine.')}</p>`:''}
  <details class="tech"><summary>Démo et technique</summary>${VID[id]?`<div class="seg mode"><button data-mode="video" class="on">Vidéo</button><button data-mode="schema">Schéma</button></div><div class="anim" data-m="video"><video src="v/${id}.mp4" muted loop playsinline preload="none" controls></video></div>`:''}<div class="anim" data-m="schema"${VID[id]?' hidden':''}><svg viewBox="0 0 320 200" data-anim="${id}" role="img" aria-label="Animation du mouvement">${SC[id](.65)}</svg><p class="cap">${esc(CAP[id])}</p></div><ul>${x.t.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>
  <a class="yt" href="${esc(vlink(id))}" target="_blank" rel="noopener">${links[id]?'Ouvrir ma vidéo':'Voir des vidéos sur YouTube'} ↗</a>
  <div class="vl"><input type="url" placeholder="Ton lien vidéo (https://…)" value="${esc(links[id]||'')}" aria-label="Lien vidéo perso"><button data-savelink="${id}">OK</button></div></details>
  <div class="seg">${['G','D'].map(a=>{const c=doneCount(id,a);return `<button data-arm="${a}" class="${a===arm?'on':''}">${a==='G'?'Gauche':'Droite'}${c?`<b>${c}</b>`:''}</button>`}).join('')}</div>
- ${(()=>{const g=suggest(id,arm);return g?`<div class="sug${g.warn?' warn':''}"><div><b>Conseillé (${arm==='G'?'gauche':'droit'}) : ${g.up&&g.cable?'palier suivant ≈ ':''}${esc(fmt(g.kg))} kg</b><span>${esc(g.why)}</span></div><button data-fill="${g.kg}">Remplir</button></div>`:''})()}
- <table class="sets"><thead><tr><th>Série</th><th>Précédent</th><th>kg</th><th>${unit}</th><th></th></tr></thead><tbody>
- ${sets.map((s,k)=>{const p=prev[k];return `<tr class="${s.done?'done':''}"><td class="n">${k+1}</td><td class="pv">${p?esc(fmt(p.kg)+' × '+fmt(p.r)):'–'}</td>
+ ${(()=>{const g=advice(id,arm);if(!g)return'';if(ovEdit===id+arm)return `<div class="sug"><div><b>Charge conseillée (${arm==='G'?'gauche':'droit'})</b><input inputmode="decimal" id="ovkg" value="${esc(fmt(g.kg))}" aria-label="Charge à conseiller en kg"></div><button data-ovok>OK</button><button data-ovauto>Auto</button></div>`;
+ return `<div class="sug${g.warn?' warn':''}"><div><b>Conseillé (${arm==='G'?'gauche':'droit'}${g.forced?', fixé':''}) : ${g.up&&g.cable?'palier suivant ≈ ':''}${esc(fmt(g.kg))} kg</b><span>${esc(g.why)}</span></div><button data-fill="${g.kg}">Remplir</button><button data-ovr aria-label="Changer la charge conseillée">✎</button></div>`})()}
+ <table class="sets"><thead><tr><th>Série</th><th>Précédent</th><th>kg</th><th>${unit}</th><th></th><th></th></tr></thead><tbody>
+ ${sets.map((s,k)=>{const p=prev[k];return `<tr class="${s.done?'done':''}${s.bad?' bad':''}"><td class="n">${k+1}</td><td class="pv">${p?esc(fmt(p.kg)+' × '+fmt(p.r))+(p.bad?' ⚠':''):'–'}</td>
  <td><input inputmode="decimal" data-k="${k}" data-f="kg" value="${esc(s.kg)}" placeholder="${p?esc(fmt(p.kg)):'kg'}" aria-label="Poids série ${k+1}"></td>
  <td><input inputmode="numeric" data-k="${k}" data-f="r" value="${esc(s.r)}" placeholder="${p?esc(fmt(p.r)):unit}" aria-label="${unit} série ${k+1}"></td>
- <td><button class="chk" data-chk="${k}" aria-label="Valider la série ${k+1}">✓</button></td></tr>`}).join('')}
+ <td><button class="chk" data-chk="${k}" aria-label="Valider la série ${k+1}">✓</button></td><td><button class="mch" data-bad="${k}" aria-pressed="${s.bad?'true':'false'}" aria-label="Série ${k+1} moche (reps sales ou triche)">⚠</button></td></tr>`}).join('')}
  </tbody></table>
  <div class="row"><button class="add" data-add>+ Série</button><button class="add ghost" data-rest aria-label="Changer le temps de repos">Repos ${mmss(restOf(id))}</button>${sets.length>1?'<button class="add ghost" data-del>− Série</button>':''}</div>
  </section>`;
@@ -274,7 +307,7 @@ function card(e,i){
 function renderSeance(){
  if(!draft){draft=newDraft();saveDraft()}
  $('#sub').textContent='Séance du '+fdateLong(draft.date);
- main.innerHTML=`<p class="rules"><b>Ce mois-ci :</b> 3 séries, 2 reps de marge, les deux bras en commençant par le plus faible. Repos ~1 min 30 (le minuteur se lance quand tu valides une série).</p>`
+ main.innerHTML=`<p class="rules"><b>Ce mois-ci :</b> 3 séries, 2 reps de marge, les deux bras en commençant par le plus faible. Repos ~1 min 30 (le minuteur se lance quand tu valides une série). <b>⚠</b> = série moche (reps sales, triche) : l'appli ne s'en sert pas pour monter la charge.</p>`
  +EX.map(card).join('')
  +`<div class="finish"><label>Date de la séance<input type="date" id="ddate" value="${esc(draft.date)}"></label><button class="big-btn" id="finish">Terminer la séance</button></div>`;
 }
@@ -284,7 +317,7 @@ function ctx(t){const sec=t.closest('.ex');if(!sec||sec.dataset.slot==null)retur
 const e1=x=>x.kg*(1+x.r/30);
 const METRICS={e1rm:{n:'Force estimée',f:st=>Math.max(...st.map(e1)),h:'Poids × (1 + reps ÷ 30) sur ta meilleure série : la courbe monte si tu fais plus lourd ou plus de reps.'},max:{n:'Charge max',f:st=>Math.max(...st.map(x=>x.kg)),h:'Le poids le plus lourd utilisé dans la séance.'},vol:{n:'Volume',f:st=>st.reduce((a,x)=>a+x.kg*x.r,0),h:'Total poids × reps de toutes les séries de la séance.'}};
 let progMetric='e1rm';
-function seriesFor(id,arm){return sorted().map(s=>{const st=((s.entries&&s.entries[id]&&s.entries[id][arm])||[]).filter(x=>x.kg>0||x.r>0);if(!st.length)return null;const best=st.reduce((b,x)=>e1(x)>e1(b)?x:b,st[0]);return{date:s.date,best,sets:st,v:rnd(METRICS[progMetric].f(st))}}).filter(Boolean)}
+function seriesFor(id,arm){return sorted().map(s=>{const st=((s.entries&&s.entries[id]&&s.entries[id][arm])||[]).filter(x=>(x.kg>0||x.r>0)&&!x.bad);if(!st.length)return null;const best=st.reduce((b,x)=>e1(x)>e1(b)?x:b,st[0]);return{date:s.date,best,sets:st,all:s.entries[id][arm],v:rnd(METRICS[progMetric].f(st))}}).filter(Boolean)}
 function renderProg(){
  $('#sub').textContent='Ta progression';
  const x=info(progId),u=x.u==='s'?' s':'',M=METRICS[progMetric],un=progMetric==='vol'?'':'kg';
@@ -298,7 +331,7 @@ function renderProg(){
  <p class="note">${esc(M.h)}</p>
  <div class="fig"><svg id="ch" role="img" aria-label="Évolution gauche et droite"></svg></div>
  <div class="lg"><span class="lgD">Droit</span><span class="lgG">Gauche</span></div>
- <h2 class="h2">Séances · ${progArm==='G'?'gauche':'droit'}</h2><ul class="hist">${pts.slice().reverse().map(p=>`<li><span>${esc(fdate(p.date))}</span><span>${esc(p.sets.map(s=>fmt(s.kg)+'×'+fmt(s.r)).join(' · '))}</span></li>`).join('')}</ul>`
+ <h2 class="h2">Séances · ${progArm==='G'?'gauche':'droit'}</h2><ul class="hist">${pts.slice().reverse().map(p=>`<li><span>${esc(fdate(p.date))}</span><span>${esc(p.all.map(s=>fmt(s.kg)+'×'+fmt(s.r)+(s.bad?' ⚠':'')).join(' · '))}</span></li>`).join('')}</ul>`
  :`<div class="empty"><p>Pas encore de données pour ${esc(x.n)} (${progArm==='G'?'bras gauche':'bras droit'}).</p><p>Termine une séance pour voir ta courbe.</p></div>`}`;
  if(pts.length)drawChart(S);
 }
@@ -325,7 +358,7 @@ function renderEdit(){
  $('#sub').textContent='Modifier une séance';
  main.innerHTML=`<h2 class="h2">${esc(fdateLong(editDraft.date))}</h2><label class="dl">Date de la séance<input type="date" id="edate" value="${esc(editDraft.date)}"></label>`
  +Object.keys(editDraft.entries).map(id=>{const x=info(id)||{n:id,u:''},unit=x.u==='s'?'sec':'reps';return `<section class="ex" data-eid="${esc(id)}"><div class="exh"><div class="ttl"><h3>${esc(x.n)}</h3></div></div>`
- +['G','D'].map(a=>{const st=editDraft.entries[id][a]||[];return `<p class="note">${a==='G'?'Bras gauche':'Bras droit'}</p><table class="sets"><thead><tr><th>Série</th><th>kg</th><th>${unit}</th><th></th></tr></thead><tbody>${st.map((v,k)=>`<tr><td class="n">${k+1}</td><td><input inputmode="decimal" data-e="${a}" data-k="${k}" data-f="kg" value="${esc(fmt(v.kg))}" aria-label="Poids série ${k+1}"></td><td><input inputmode="decimal" data-e="${a}" data-k="${k}" data-f="r" value="${esc(fmt(v.r))}" aria-label="${unit} série ${k+1}"></td><td><button class="chk" data-erm="${a}:${k}" aria-label="Supprimer la série ${k+1}">×</button></td></tr>`).join('')}</tbody></table><div class="row"><button class="add" data-eadd="${a}">+ Série ${a==='G'?'gauche':'droite'}</button></div>`}).join('')+`</section>`}).join('')
+ +['G','D'].map(a=>{const st=editDraft.entries[id][a]||[];return `<p class="note">${a==='G'?'Bras gauche':'Bras droit'}</p><table class="sets"><thead><tr><th>Série</th><th>kg</th><th>${unit}</th><th></th><th></th></tr></thead><tbody>${st.map((v,k)=>`<tr class="${v.bad?'bad':''}"><td class="n">${k+1}</td><td><input inputmode="decimal" data-e="${a}" data-k="${k}" data-f="kg" value="${esc(fmt(v.kg))}" aria-label="Poids série ${k+1}"></td><td><input inputmode="decimal" data-e="${a}" data-k="${k}" data-f="r" value="${esc(fmt(v.r))}" aria-label="${unit} série ${k+1}"></td><td><button class="mch" data-ebad="${a}:${k}" aria-pressed="${v.bad?'true':'false'}" aria-label="Série ${k+1} moche (reps sales ou triche)">⚠</button></td><td><button class="chk" data-erm="${a}:${k}" aria-label="Supprimer la série ${k+1}">×</button></td></tr>`).join('')}</tbody></table><div class="row"><button class="add" data-eadd="${a}">+ Série ${a==='G'?'gauche':'droite'}</button></div>`}).join('')+`</section>`}).join('')
  +`<div class="finish"><button class="big-btn" id="esave">Enregistrer les modifications</button><button class="add" id="ecancel">Annuler</button></div>`;
 }
 function renderHist(){
@@ -343,7 +376,7 @@ function render(){if(chartRO){chartRO.disconnect();chartRO=null}
 function finish(){
  const entries={};
  for(const [id,arms] of Object.entries(draft.entries))for(const a of ['G','D']){
-  const v=(arms[a]||[]).filter(s=>s.done||(s.kg!==''&&s.r!=='')).map(s=>({kg:num(s.kg),r:num(s.r)}));
+  const v=(arms[a]||[]).filter(s=>s.done||(s.kg!==''&&s.r!=='')).map(s=>s.bad?{kg:num(s.kg),r:num(s.r),bad:1}:{kg:num(s.kg),r:num(s.r)});
   if(v.length)(entries[id]||(entries[id]={}))[a]=v;
  }
  if(!Object.keys(entries).length){toast('Remplis au moins une série');return}
@@ -372,7 +405,7 @@ main.addEventListener('change',e=>{
  if(t.id==='ddate'&&t.value){draft.date=t.value;saveDraft();$('#sub').textContent='Séance du '+fdateLong(draft.date)}
  if(t.id==='edate'&&t.value&&editDraft)editDraft.date=t.value;
  if(t.id==='pex'){progId=t.value;renderProg()}
- if(t.id==='importf'&&t.files[0]){t.files[0].text().then(txt=>{const d=JSON.parse(txt),arr=Array.isArray(d)?d:(d.sessions||[]);const have=new Set(sessions.map(s=>s.id));let n=0;for(const x of arr){if(x&&x.id&&x.date&&x.entries&&!have.has(x.id)){sessions.push(x);n++}}if(d.links&&typeof d.links==='object')for(const[k,v]of Object.entries(d.links))if(typeof v==='string'&&/^https:\/\//.test(v))links[k]=v;persist();LS.set('bdf_links',links);toast(n+' séance(s) importée(s)');renderHist()}).catch(()=>toast('Fichier invalide'))}
+ if(t.id==='importf'&&t.files[0]){t.files[0].text().then(txt=>{const d=JSON.parse(txt),arr=Array.isArray(d)?d:(d.sessions||[]);const have=new Set(sessions.map(s=>s.id));let n=0;migWide(arr);for(const x of arr){if(x&&x.id&&x.date&&x.entries&&!have.has(x.id)){sessions.push(x);n++}}if(d.links&&typeof d.links==='object')for(const[k,v]of Object.entries(d.links))if(typeof v==='string'&&/^https:\/\//.test(v))links[k]=v;persist();LS.set('bdf_links',links);toast(n+' séance(s) importée(s)');renderHist()}).catch(()=>toast('Fichier invalide'))}
 });
 main.addEventListener('click',async e=>{
  const t=e.target.closest('button');if(!t)return;
@@ -380,9 +413,10 @@ main.addEventListener('click',async e=>{
  if(t.dataset.metric){progMetric=t.dataset.metric;return renderProg()}
  if(t.dataset.editid){const s=sessions.find(x=>x.id===t.dataset.editid);if(!s)return;editDraft=JSON.parse(JSON.stringify(s));view='edit';render();scrollTo(0,0);return}
  if(t.dataset.erm){const[a,k]=t.dataset.erm.split(':'),id=t.closest('[data-eid]').dataset.eid;editDraft.entries[id][a].splice(+k,1);return renderEdit()}
+ if(t.dataset.ebad){const[a,k]=t.dataset.ebad.split(':'),id=t.closest('[data-eid]').dataset.eid,v=editDraft.entries[id][a][+k];if(v.bad)delete v.bad;else v.bad=1;return renderEdit()}
  if(t.dataset.eadd){const a=t.dataset.eadd,id=t.closest('[data-eid]').dataset.eid,arr=editDraft.entries[id][a]||(editDraft.entries[id][a]=[]),l=arr[arr.length-1];arr.push({kg:l?l.kg:'',r:''});return renderEdit()}
  if(t.id==='ecancel'){editDraft=null;view='histo';render();scrollTo(0,0);return}
- if(t.id==='esave'){const e={};for(const[id,arms]of Object.entries(editDraft.entries))for(const a of['G','D']){const v=(arms[a]||[]).filter(x=>String(x.kg)!==''||String(x.r)!=='').map(x=>({kg:num(x.kg),r:num(x.r)}));if(v.length)(e[id]||(e[id]={}))[a]=v}
+ if(t.id==='esave'){const e={};for(const[id,arms]of Object.entries(editDraft.entries))for(const a of['G','D']){const v=(arms[a]||[]).filter(x=>String(x.kg)!==''||String(x.r)!=='').map(x=>x.bad?{kg:num(x.kg),r:num(x.r),bad:1}:{kg:num(x.kg),r:num(x.r)});if(v.length)(e[id]||(e[id]={}))[a]=v}
   if(!Object.keys(e).length){toast('Il faut au moins une série');return}
   const s={...editDraft,entries:e};sessions=sessions.map(x=>x.id===s.id?s:x);persist();if(col)col.doc(s.id).set(s).catch(()=>setSync('err'));editDraft=null;toast('Séance modifiée');view='histo';render();scrollTo(0,0);return}
  if(t.dataset.parm){progArm=t.dataset.parm;return renderProg()}
@@ -397,7 +431,11 @@ main.addEventListener('click',async e=>{
  if(t.dataset.mode){const m=t.dataset.mode;c.sec.querySelectorAll('[data-mode]').forEach(b=>b.classList.toggle('on',b===t));c.sec.querySelectorAll('.anim[data-m]').forEach(a=>a.hidden=a.dataset.m!==m);const v=c.sec.querySelector('video');if(v){if(m==='video')v.play().catch(()=>{});else v.pause()}return}
  if(t.dataset.demo!==undefined){const d=c.sec.querySelector('details.tech');d.open=true;d.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});return}
  if(t.dataset.arm){armSel[c.id]=t.dataset.arm;return rerender(c.i)}
- if(t.dataset.var){draft.variant=t.dataset.var;saveDraft();return rerender(c.i)}
+ if(t.dataset.var){draft[EX[c.i].key||'variant']=t.dataset.var;saveDraft();return rerender(c.i)}
+ if(t.dataset.bad!==undefined){const s=c.sets[+t.dataset.bad];if(s.bad)delete s.bad;else s.bad=1;saveDraft();return rerender(c.i)}
+ if(t.dataset.ovr!==undefined){ovEdit=c.id+c.arm;rerender(c.i);const i=$('#ovkg');if(i){i.focus();i.select()}return}
+ if(t.dataset.ovok!==undefined){const v=num($('#ovkg').value);ovEdit=null;if(v>0){(over[c.id]||(over[c.id]={}))[c.arm]={kg:v,n:nSess(c.id,c.arm)};LS.set('bdf_over',over);toast('Charge fixée : '+fmt(v)+' kg')}return rerender(c.i)}
+ if(t.dataset.ovauto!==undefined){ovEdit=null;if(over[c.id])delete over[c.id][c.arm];LS.set('bdf_over',over);toast('Calcul automatique');return rerender(c.i)}
  if(t.dataset.rest!==undefined){const i=RESTS.indexOf(restOf(c.id));rests[c.id]=RESTS[(i+1)%RESTS.length];LS.set('bdf_rests',rests);if(setRef)setRef.set({links,rests}).catch(()=>setSync('err'));toast('Repos : '+mmss(rests[c.id]));return rerender(c.i)}
  if(t.dataset.fill){c.sets.forEach(s=>{if(s.kg==='')s.kg=t.dataset.fill});saveDraft();toast('Charges remplies');return rerender(c.i)}
  if(t.dataset.add!==undefined){const l=c.sets[c.sets.length-1];c.sets.push({kg:l?l.kg:'',r:'',done:false});saveDraft();return rerender(c.i)}
@@ -416,6 +454,7 @@ main.addEventListener('click',async e=>{
  }
 });
 
+if(!LS.get('bdf_mig_wpinch',0)){if(sessions.length)LS.set('bdf_bak_avant_wpinch',sessions);if(migWide(sessions))persist();LS.set('bdf_mig_wpinch',1)}
 render();
 
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
