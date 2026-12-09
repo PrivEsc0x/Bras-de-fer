@@ -156,8 +156,8 @@ const EX=[
  {id:'cupping',n:'Cupping 1 bras',sub:'poulie, assis',sets:3,reps:'10–15',f:'Hook ++',q:'armwrestling cable cupping exercise',t:['Assis, coude posé sur la cuisse, avant-bras presque vertical.','Règle la poulie à hauteur de main pour que le câble soit à l\'horizontale.','Ferme le poignet vers l\'intérieur (vers toi), en contrôle.','Rouvre lentement, sans casser le poignet trop loin en arrière.']},
  {slot:'curl',sets:3,reps:'6–10',f:'Hook, pression latérale',variants:[{id:'flat',n:'Flat curl',sub:'style Kamil',q:'armwrestling flat curl dumbbell'},{id:'pupitre',n:'Curl pupitre 90°',sub:'arrêt vers 90°',q:'armwrestling preacher curl 90 degrees'}],t:['Coude posé sur un pad (table de bras de fer ou banc), ta main libre tient le bord ou une poignée.','Poignet toujours fermé vers toi, jamais cassé en arrière.','Reste autour de 90° et un peu plus ouvert : jamais bras tendu avec du lourd.','Un peu de corps sur les 2–3 dernières reps, ok. Dès la première : trop lourd.','Descente contrôlée en 2–3 s. Au moins 2 séries strictes.','Sur la vidéo du flat curl : 60 kg, niveau très avancé. À ta charge, garde le corps plus calme.']},
  {id:'back',n:'Back pressure',sub:'coude posé, poulie de face',sets:3,reps:'10–12',f:'Toproll',q:'armwrestling back pressure cable exercise',t:['Coude posé sur un pad à hauteur de ceinture (table, ou box sur un banc), serviette sous le coude.','Poulie à hauteur de main, le câble vient de face et un peu à l\'extérieur, comme la main de l\'adversaire.','Sangle sur les knuckles, enroulée des deux côtés ; poignet relevé (rising) et un peu tourné paume vers le bas.','Ramène la main vers ton épaule en tournant le buste et en tirant avec le dos : le coude reste posé, ce n\'est pas un curl.','Reviens lentement sans laisser le câble t\'ouvrir le poignet.']},
- {slot:'pinch',key:'pvar',sets:3,reps:'30–45 s',f:'Doigts, main',u:'s',note:'Pinch : un disque de 10 kg. Wide : deux disques collés (15 kg), noté à part. Charges fixes, tu progresses au temps.',variants:[
-  {id:'pinch',n:'Pinch grip',sub:'un disque par le rebord',q:'plate pinch grip hold',t:['Un disque par main, tenu par le rebord entre les doigts et le pouce.','Ramasse-le au sol dos droit, puis tiens bras tendus le long du corps.','Charge fixe à 10 kg : tu progresses en tenant plus longtemps. Quand 45 s passent facilement, fais aussi du wide pinch.','Note le poids et le temps tenu en secondes.']},
+ {slot:'pinch',key:'pvar',sets:3,reps:'30–45 s',f:'Doigts, main',u:'s',note:'Pinch : un disque. Wide : deux disques collés, noté à part. Charge fixe : l\'appli reprend ta dernière charge et tu progresses au temps.',variants:[
+  {id:'pinch',n:'Pinch grip',sub:'un disque par le rebord',q:'plate pinch grip hold',t:['Un disque par main, tenu par le rebord entre les doigts et le pouce.','Ramasse-le au sol dos droit, puis tiens bras tendus le long du corps.','Charge fixe (l\'appli reprend ta dernière) : tu progresses en tenant plus longtemps. Quand 45 s passent facilement, fais aussi du wide pinch.','Note le poids et le temps tenu en secondes.']},
   {id:'wpinch',n:'Wide pinch',sub:'deux disques collés',reps:'15–30 s',q:'wide plate pinch grip hold',t:['Deux disques collés, faces lisses vers l\'extérieur, tenus par le rebord.','Ramasse-les au sol dos droit, puis tiens bras tendus le long du corps.','Note le poids total des deux disques et le temps tenu en secondes.']}]}
 ];
 const LOG=[];
@@ -199,7 +199,7 @@ const restOf=id=>rests[id]||REST0[id]||90;
 const mmss=v=>Math.floor(v/60)+':'+String(v%60).padStart(2,'0');
 const INC={rising:[2.5],pronation:[2.5],supination:[2.3,1],cupping:[2.5,1],flat:[2],pupitre:[2],back:[2.3,1],pinch:[2.5],wpinch:[2.5]};
 const rnd=v=>Math.round(v*10)/10;
-const FIXED={pinch:10,wpinch:15}; // pas de petits poids à accrocher : on progresse au temps
+const FIXED={pinch:10,wpinch:15}; // charge par défaut ; ensuite on reprend la dernière charge utilisée et on progresse au temps
 // Plus lourde série déjà ratée (sous la fourchette ou moche) entre w (exclu) et le palier suivant.
 function failedAbove(id,arm,w,nxt,lo,inc){let f=null;for(const s of sorted()){const a=s.entries&&s.entries[id]&&s.entries[id][arm];if(!a)continue;
  for(const x of a)if(x.kg>w&&x.kg<=nxt+inc/2&&(x.bad||x.r<lo))f={kg:x.kg,r:x.r,bad:x.bad,date:s.date}}return f}
@@ -207,7 +207,7 @@ function suggest(id,arm){
  const all=(prevSets(id,arm)||[]).filter(s=>s.kg>0||s.r>0);if(!all.length)return null;
  const x=info(id),u=x.u==='s'?' s':' reps',m=String(x.reps).match(/(\d+)\D+(\d+)/),lo=m?+m[1]:0,hi=m?+m[2]:0,[inc,cable]=INC[id]||[2.5];
  const p=all.filter(s=>!s.bad),bad=all.filter(s=>s.bad);
- if(FIXED[id]){const w=FIXED[id],v=p.filter(s=>s.kg===w),best=v.length?Math.max(...v.map(s=>s.r)):0;
+ if(FIXED[id]){const w=Math.max(...all.map(s=>s.kg))||FIXED[id],v=p.filter(s=>s.kg===w),best=v.length?Math.max(...v.map(s=>s.r)):0;
   return{kg:w,why:'Charge fixe ('+fmt(w)+' kg) : tu progresses au temps.'+(best?' Meilleur : '+fmt(best)+' s, vise '+(best>=hi?'plus de '+fmt(best):lo+'–'+hi)+' s sur chaque série.':'')}}
  const ws=[...new Set(all.map(s=>s.kg))].sort((a,b)=>a-b);
  if(bad.length){const w=ws[0];return{kg:w,warn:1,why:'Série'+(bad.length>1?'s':'')+' moche'+(bad.length>1?'s':'')+' à '+[...new Set(bad.map(s=>fmt(s.kg)))].join(' / ')+' kg la dernière fois : reprends à '+fmt(w)+' kg en strict.'}}
@@ -215,12 +215,13 @@ function suggest(id,arm){
   if(p.every(s=>s.r>=hi))return up('Haut de fourchette partout à '+fmt(w)+' kg : +1 palier.');
   const f=failedAbove(id,arm,w,nxt,lo,inc);
   if(f)return{kg:w,why:fmt(f.kg)+' kg a déjà coincé ('+(f.bad?'moche':fmt(f.r)+u)+' le '+fdate(f.date)+') : reste à '+fmt(w)+' kg jusqu\'à '+hi+u+' sur toutes les séries.'};
-  if(['rising','pronation','supination','cupping'].includes(id)&&p.every(s=>s.r>=lo)&&p.reduce((a,s)=>a+s.r,0)/p.length>=Math.floor((lo+hi)/2))return up('Toutes les séries dans la fourchette, moyenne au-dessus du milieu : +1 palier.');
+  if(['rising','pronation','supination','cupping'].includes(id)&&p.every(s=>s.r>=Math.floor((lo+hi)/2)))return up('Toutes les séries au milieu de la fourchette ou plus : +1 palier.');
   const low=p.filter(s=>s.r<lo).length;
   return low>=2?{kg:w,warn:1,why:'Sous la fourchette sur '+low+' séries : même charge, soigne la technique.'}:{kg:w,why:'Dans la fourchette : même charge.'};}
  // Séance en paliers : une seule série en fin de pyramide ne valide pas une charge.
  const two=ws.filter(w=>p.filter(s=>s.kg===w&&s.r>=lo).length>=2).pop();
- if(two!=null)return{kg:two,why:'Séance en paliers : au moins 2 séries tenues à '+fmt(two)+' kg, garde-le sur toutes les séries.'};
+ if(two!=null){const top=p.filter(s=>s.kg>two&&s.r>=lo).sort((a,b)=>a.kg-b.kg).pop();
+  return{kg:two,why:'Séance en paliers : au moins 2 séries tenues à '+fmt(two)+' kg, garde-le sur toutes les séries.'+(top?' Tu as aussi tenu '+fmt(top.kg)+' × '+fmt(top.r)+' : tente '+fmt(top.kg)+' kg sur la dernière série.':'')}}
  const ok=p.filter(s=>s.r>=lo).sort((a,b)=>a.kg-b.kg).pop();
  if(!ok)return{kg:ws[0],warn:1,why:'Paliers sous la fourchette : reprends au palier de départ ('+fmt(ws[0])+' kg).'};
  if(ok.r>=hi)return{kg:ok.kg,why:'Paliers : '+fmt(ok.kg)+' × '+fmt(ok.r)+' en haut de fourchette, fais toutes les séries à '+fmt(ok.kg)+' kg.'};
